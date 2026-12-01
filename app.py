@@ -310,4 +310,248 @@ if menu == "1. Overview":
         <div class="kpi-box">
             <div class="kpi-label">Best Test RMSE</div>
             <div class="kpi-val">57.70 Wh</div>
-            <div class="kpi-sub">GA + PSO
+            <div class="kpi-sub">GA + PSO + LSTM (R² 0.598)</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with k4:
+        st.markdown("""
+        <div class="kpi-box">
+            <div class="kpi-label">Keputusan Fuzzy</div>
+            <div class="kpi-val">5 Level</div>
+            <div class="kpi-sub">Very Low hingga Very High</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown("<div style='height: 1.25rem;'></div>", unsafe_allow_html=True)
+    st.markdown("#### Alur Integrasi Sistem Hibrida")
+
+    # 4 Kolom Horizontal Pipeline
+    p1, p2, p3, p4 = st.columns(4, gap="medium")
+    with p1:
+        st.markdown("""
+        <div class="step-card">
+            <div class="step-num">TAHAP 01</div>
+            <div class="step-title">🧬 Genetic Algorithm</div>
+            <div class="step-desc">Menyeleksi 6 sensor paling informatif (<code>T3</code>, <code>T4</code>, <code>T5</code>, <code>T7</code>, <code>Press_mm_hg</code>, <code>Windspeed</code>) dari 28 kandidat awal.</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with p2:
+        st.markdown("""
+        <div class="step-card">
+            <div class="step-num">TAHAP 02</div>
+            <div class="step-title">🐝 PSO Tuning</div>
+            <div class="step-desc">Mengoptimasi <i>window length</i> (11), <i>LSTM units</i> (88), <i>dropout</i> (0.203), dan <i>learning rate</i> (0.0051) secara <i>multi-seed</i>.</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with p3:
+        st.markdown("""
+        <div class="step-card">
+            <div class="step-num">TAHAP 03</div>
+            <div class="step-title">🧠 Stacked LSTM</div>
+            <div class="step-desc">Memprediksi konsumsi daya <code>Appliances</code> (Wh) berdasarkan pola deret waktu dengan protokol <i>chronological split</i> 70/15/15.</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with p4:
+        st.markdown("""
+        <div class="step-card">
+            <div class="step-num">TAHAP 04</div>
+            <div class="step-title">🎛️ Fuzzy Mamdani</div>
+            <div class="step-desc">Mengonversi prediksi energi dan rata-rata suhu ruangan menjadi skor keputusan (0–100) beserta rekomendasi penghematan.</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    # Strip Anggota Kelompok 5
+    st.markdown("""
+    <div class="team-strip">
+        <div style="font-size: 0.8rem; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.8px;">
+            Tim Pengembang — Kelompok 5 (Teknik Elektro ITK)
+        </div>
+        <div class="team-grid">
+            <div class="team-chip"><div class="team-name">Alvito Virgiawan</div><div class="team-nim">04231008</div></div>
+            <div class="team-chip"><div class="team-name">Joshua Jhay Palullungan</div><div class="team-nim">04231044</div></div>
+            <div class="team-chip"><div class="team-name">Dwi Pratiwi</div><div class="team-nim">04231025</div></div>
+            <div class="team-chip"><div class="team-name">Hafidz Syaifullah</div><div class="team-nim">04231037</div></div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+# ==============================================================================
+# 2. DATASET EXPLORER
+# ==============================================================================
+elif menu == "2. Dataset Explorer":
+    st.subheader("📊 Eksplorasi Dataset — UCI Appliances Energy Prediction (ID 374)")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Total Baris", "19.735")
+    c2.metric("Fitur Awal", "28")
+    c3.metric("Interval", "10 Menit")
+    c4.metric("Split Kronologis", "70 / 15 / 15")
+
+    st.divider()
+    if os.path.exists("assets/eda_overview.png"):
+        st.image("assets/eda_overview.png", caption="Distribusi Target, Tren Harian, dan Pola Konsumsi per Jam", use_container_width=True)
+    else:
+        st.info("File `assets/eda_overview.png` belum ditemukan. Unggah ke folder `assets/` di GitHub.")
+
+    if os.path.exists("assets/eda_correlation_matrix.png"):
+        st.image("assets/eda_correlation_matrix.png", caption="Correlation Matrix Heatmap — Appliances Energy Prediction", use_container_width=True)
+    else:
+        st.info("File `assets/eda_correlation_matrix.png` belum ditemukan. Unggah ke folder `assets/` di GitHub.")
+
+# ==============================================================================
+# 3. GA OPTIMIZATION
+# ==============================================================================
+elif menu == "3. GA Optimization":
+    st.subheader("🧬 Genetic Algorithm — Seleksi Fitur Sensor")
+    st.write("GA mereduksi 28 kandidat variabel sensor dan cuaca menjadi 6 fitur paling informatif untuk efisiensi komputasi LSTM.")
+
+    ga_features = pd.DataFrame({
+        "Fitur Terpilih": ["T3", "T4", "T5", "T7", "Press_mm_hg", "Windspeed"],
+        "Deskripsi": [
+            "Suhu Ruang Laundry (°C)",
+            "Suhu Ruang Kerja (°C)",
+            "Suhu Kamar Mandi (°C)",
+            "Suhu Ruang Setrika (°C)",
+            "Tekanan Udara Luar (mmHg)",
+            "Kecepatan Angin (m/s)"
+        ]
+    })
+    st.dataframe(ga_features, hide_index=True, use_container_width=True)
+
+    if os.path.exists("assets/ga_convergence_curve.png"):
+        st.image("assets/ga_convergence_curve.png", caption="Kurva Konvergensi Fitness Genetic Algorithm", use_container_width=True)
+    else:
+        st.info("File `assets/ga_convergence_curve.png` belum ditemukan. Unggah ke folder `assets/` di GitHub.")
+
+# ==============================================================================
+# 4. PSO OPTIMIZATION
+# ==============================================================================
+elif menu == "4. PSO Optimization":
+    st.subheader("🐝 Particle Swarm Optimization — Optimasi Hyperparameter")
+    st.success("Statistik Multi-Seed (Seeds: 8, 25, 37, 44) — Best Val RMSE: **57.70 Wh** | Mean: **57.94 Wh** | Std: **0.15 Wh** (Seed 8)")
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Window Length", "11")
+    c2.metric("LSTM Units", "88")
+    c3.metric("Dropout", "0.203")
+    c4.metric("Learning Rate", "0.0051")
+
+    if os.path.exists("assets/pso_gbest_curve_multiseed.png"):
+        st.image("assets/pso_gbest_curve_multiseed.png", caption="Kurva Konvergensi gbest PSO (Multi-Seed)", use_container_width=True)
+    else:
+        st.info("File `assets/pso_gbest_curve_multiseed.png` belum ditemukan. Unggah ke folder `assets/` di GitHub.")
+
+# ==============================================================================
+# 5. NEURAL NETWORK
+# ==============================================================================
+elif menu == "5. Neural Network":
+    st.subheader("🧠 Arsitektur Stacked LSTM")
+    st.write("Model deret waktu menggunakan dua lapis LSTM dengan regularisasi *Dropout* dan *EarlyStopping*.")
+
+    st.code(
+        "Sequential([\n"
+        "    LSTM(units, return_sequences=True, input_shape=(window_length, n_features)),\n"
+        "    Dropout(dropout_rate),\n"
+        "    LSTM(max(16, units // 2), return_sequences=False),\n"
+        "    Dropout(dropout_rate),\n"
+        "    Dense(16, activation='relu'),\n"
+        "    Dense(1)\n"
+        "])",
+        language="python"
+    )
+    st.markdown("- **Optimizer:** Adam\n- **Loss Function:** Mean Squared Error (MSE)\n- **Input Fitur (GA + LSTM):** 7 fitur (`Appliances` + 6 fitur hasil GA)")
+
+# ==============================================================================
+# 6. FUZZY INFERENCE
+# ==============================================================================
+elif menu == "6. Fuzzy Inference":
+    st.subheader("🎛️ Fuzzy Inference System (Mamdani)")
+    st.write("Mengonversi prediksi energi (Wh) dan rata-rata suhu ruangan (°C) menjadi skor keputusan (0–100) dan rekomendasi tindakan.")
+
+    rules_df = pd.DataFrame({
+        "Kategori Status": ["Very Low", "Low", "Medium", "High", "Very High"],
+        "Rentang Skor": ["0 – 20", "21 – 40", "41 – 60", "61 – 80", "81 – 100"],
+        "Rekomendasi Tindakan": [
+            "Konsumsi sangat efisien. Pertahankan pola penggunaan saat ini.",
+            "Konsumsi rendah dan stabil. Tidak perlu intervensi.",
+            "Konsumsi sedang. Pantau peralatan berdaya besar jika tidak digunakan.",
+            "Konsumsi tinggi. Matikan perangkat standby dan kurangi beban pendingin/pemanas.",
+            "Beban puncak kritis! Segera lakukan load shedding pada perangkat non-esensial."
+        ]
+    })
+    st.dataframe(rules_df, hide_index=True, use_container_width=True)
+
+# ==============================================================================
+# 7. PREDICTION / SIMULATION
+# ==============================================================================
+elif menu == "7. Prediction / Simulation":
+    st.subheader("🔮 Simulasi Prediksi Energi & Keputusan Fuzzy")
+
+    if is_live:
+        st.success("Model aktif: GA + LSTM (7 Fitur, Window 12)")
+    else:
+        st.warning("File model `.keras` / scaler `.pkl` belum ditemukan di folder `models/`. Mode simulasi menggunakan estimasi baseline + Fuzzy FIS penuh.")
+
+    tab_manual, tab_csv = st.tabs(["🎛️ Input Manual", "📂 Upload CSV"])
+
+    with tab_manual:
+        c1, c2 = st.columns(2)
+        with c1:
+            appliances_now = st.slider("Konsumsi Appliances Saat Ini (Wh)", 10.0, 800.0, 110.0, 5.0)
+            t3 = st.slider("Suhu Ruang Laundry — T3 (°C)", 15.0, 32.0, 22.0, 0.5)
+            t4 = st.slider("Suhu Ruang Kerja — T4 (°C)", 15.0, 32.0, 21.0, 0.5)
+            t5 = st.slider("Suhu Kamar Mandi — T5 (°C)", 15.0, 32.0, 20.0, 0.5)
+        with c2:
+            t7 = st.slider("Suhu Ruang Setrika — T7 (°C)", 15.0, 32.0, 20.5, 0.5)
+            press = st.slider("Tekanan Udara — Press_mm_hg (mmHg)", 720.0, 780.0, 755.0, 1.0)
+            wind = st.slider("Kecepatan Angin — Windspeed (m/s)", 0.0, 15.0, 4.0, 0.5)
+
+        if st.button("🚀 Jalankan Prediksi & Keputusan Fuzzy", type="primary"):
+            avg_temp = float(np.mean([t3, t4, t5, t7]))
+            if is_live:
+                row = np.array([[appliances_now, t3, t4, t5, t7, press, wind]])
+                row_scaled = scaler_X.transform(row)
+                seq = np.repeat(row_scaled[np.newaxis, :, :], 12, axis=1)
+                pred_scaled = lstm_model.predict(seq, verbose=0)
+                pred_wh = float(scaler_y.inverse_transform(pred_scaled)[0, 0])
+            else:
+                pred_wh = float(max(10.0, appliances_now * 0.95 + (avg_temp - 20.0) * 3.5))
+
+            res = evaluate_energy_status(fis_sim, pred_wh, avg_temp)
+
+            st.divider()
+            r1, r2, r3 = st.columns(3)
+            r1.metric("Prediksi Konsumsi (Wh)", f"{pred_wh:.2f} Wh")
+            r2.metric("Skor Fuzzy (0–100)", f"{res['score']:.2f}")
+            r3.metric("Status Keputusan", res["category"])
+            st.info(f"**Rekomendasi Sistem:** {res['recommendation']}")
+
+    with tab_csv:
+        st.write("Unggah file CSV yang memiliki kolom: `Appliances`, `T3`, `T4`, `T5`, `T7`, `Press_mm_hg`, `Windspeed`.")
+        uploaded = st.file_uploader("Pilih file CSV", type=["csv"])
+        if uploaded is not None:
+            df_in = pd.read_csv(uploaded)
+            req_cols = ["Appliances", "T3", "T4", "T5", "T7", "Press_mm_hg", "Windspeed"]
+            if all(col in df_in.columns for col in req_cols):
+                st.dataframe(df_in[req_cols].head(10), use_container_width=True)
+                avg_temp_batch = float(df_in[["T3", "T4", "T5", "T7"]].mean().mean())
+                pred_batch = float(df_in["Appliances"].mean())
+                res_b = evaluate_energy_status(fis_sim, pred_batch, avg_temp_batch)
+                st.success(f"Rata-rata Energi: **{pred_batch:.2f} Wh** | Skor Fuzzy: **{res_b['score']:.2f}** ({res_b['category']})")
+            else:
+                st.error(f"Kolom wajib tidak lengkap. Pastikan CSV memiliki kolom: {', '.join(req_cols)}")
+
+# ==============================================================================
+# 8. MODEL COMPARISON
+# ==============================================================================
+elif menu == "8. Model Comparison":
+    st.subheader("📈 Perbandingan Performa 4 Konfigurasi Model")
+    st.write("Evaluasi pada data uji (*Test Set* 15% terakhir secara kronologis):")
+
+    comp_df = pd.DataFrame({
+        "Konfigurasi Model": ["Baseline LSTM (28 Fitur)", "GA + LSTM (7 Fitur)", "PSO + LSTM (28 Fitur)", "GA + PSO + LSTM (7 Fitur)"],
+        "Test RMSE (Wh)": [59.90, 59.87, 58.53, 57.70],
+        "Test MAE (Wh)": [27.32, 28.16, 27.10, 26.85],
+        "Test R²": [0.5669, 0.5673, 0.5865, 0.5981]
+    })
+    st.dataframe(comp_df, hide_index=True, use_container_width=True)
+    st.bar_chart(comp_df.set_index("Konfigurasi Model")["Test RMSE (Wh)"])
