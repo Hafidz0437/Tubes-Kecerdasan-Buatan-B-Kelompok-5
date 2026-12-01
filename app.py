@@ -19,7 +19,14 @@ st.set_page_config(
 # ==============================================================================
 @st.cache_resource
 def load_artifacts():
-    fis_ctrl, fis_sim = build_energy_fis()
+    fis_res = build_energy_fis()
+    if isinstance(fis_res, tuple):
+        fis_sim = next((x for x in fis_res if hasattr(x, "compute")), fis_res[-1])
+        fis_ctrl = fis_res[0]
+    else:
+        fis_ctrl = fis_res
+        fis_sim = fis_res
+
     model, scaler_X, scaler_y = None, None, None
     model_path = "models/model_B_ga_lstm.keras"
     sx_path = "models/scaler_X_ga.pkl"
