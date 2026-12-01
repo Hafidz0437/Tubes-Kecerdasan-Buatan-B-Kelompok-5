@@ -452,4 +452,56 @@ elif menu == "7. Prediction / Simulation":
         if st.button("🚀 Jalankan Prediksi & Keputusan Fuzzy", type="primary"):
             avg_temp = float(np.mean([t3, t4, t5, t7]))
             if is_live:
-                row = np.array([[appliances_now, t3, t4, t5, t7, press, wind
+                row = np.array([[appliances_now, t3, t4, t5, t7, press, wind]])
+                row_scaled = scaler_X.transform(row)
+                seq = np.repeat(row_scaled[np.newaxis, :, :], 12, axis=1)
+                pred_scaled = lstm_model.predict(seq, verbose=0)
+                pred_wh = float(scaler_y.inverse_transform(pred_scaled)[0, 0])
+            else:
+                pred_wh = float(max(10.0, appliances_now * 0.95 + (avg_temp - 20.0) * 3.5))
+
+            res = evaluate_energy_status(fis_sim, pred_wh, avg_temp)
+
+            st.divider()
+            r1, r2, r3 = st.columns(3)
+            r1.metric("Prediksi Konsumsi (Wh)", f"{pred_wh:.2f} Wh")
+            r2.metric("Skor Fuzzy (0–100)", f"{res['score']:.2f}")
+            r3.metric("Status Keputusan", res["category"])
+            st.info(f"**Rekomendasi Sistem:** {res['recommendation']}")
+
+    with tab_csv:
+        st.write("Unggah file CSV yang memiliki kolom: `Appliances`, `T3`, `T4`, `T5`, `T7`, `Press_mm_hg`, `Windspeed`.")
+        uploaded = st.file_uploader("Pilih file CSV", type=["csv"])
+        if uploaded is not None:
+            df_in = pd.read_csv(uploaded)
+            req_cols = ["Appliances", "T3", "T4", "T5", "T7", "Press_mm_hg", "Windspeed"]
+            if all(col in df_in.columns for col in req_cols):
+                st.dataframe(df_in[req_cols].head(10), use_container_width=True)
+                avg_temp_batch = float(df_in[["T3", "T4", "T5", "T7"]].mean().mean())
+                pred_batch = float(df_in["Appliances"].mean())
+                res_b = evaluate_energy_status(fis_sim, pred_batch, avg_temp_batch)
+                st.success(f"Rata-rata Energi: **{pred_batch:.2f} Wh** | Skor Fuzzy: **{res_b['score']:.2f}** ({res_b['category']})")
+            else:
+                st.error(f"Kolom wajib tidak lengkap. Pastikan CSV memiliki kolom: {', '.join(req_cols)}")
+
+# ==============================================================================
+# 8. MODEL COMPARISON
+# ==============================================================================
+elif menu == "8. Model Comparison":
+    st.markdown("""
+    <div class="dash-card">
+        <div class="card-header">📈 PERBANDINGAN PERFORMA 4 KONFIGURASI MODEL</div>
+        <p style="font-size: 0.9rem; color: #cbd5e1;">
+            Evaluasi pada data uji (<i>Test Set</i> 15% terakhir secara kronologis):
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    comp_df = pd.DataFrame({
+        "Konfigurasi Model": ["Baseline LSTM (28 Fitur)", "GA + LSTM (7 Fitur)", "PSO + LSTM (28 Fitur)", "GA + PSO + LSTM (7 Fitur)"],
+        "Test RMSE (Wh)": [59.90, 59.87, 58.53, 57.70],
+        "Test MAE (Wh)": [27.32, 28.16, 27.10, 26.85],
+        "Test R²": [0.5669, 0.5673, 0.5865, 0.5981]
+    })
+    st.dataframe(comp_df, hide_index=True, use_container_width=True)
+    st.bar_chart(comp_df.set_index("Konfigurasi Model")["Test RMSE (Wh)"])
