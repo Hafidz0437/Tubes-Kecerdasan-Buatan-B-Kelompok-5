@@ -4,6 +4,7 @@ pandas
 matplotlib
 scikit-learn
 scikit-fuzzy
+networkx
 scipy
 joblib
 tensorflow-cpu
