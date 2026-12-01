@@ -248,17 +248,17 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 # ==============================================================================
-# NAVIGASI 1 BARIS (8 TOMBOL SEJAJAR)
+# NAVIGASI 1 BARIS (8 TOMBOL SEJAJAR DENGAN MATERIAL ICONS)
 # ==============================================================================
 menu_items = [
-    ("1. 🏠 Overview", "1. Overview"),
-    ("2. 📊 Dataset", "2. Dataset Explorer"),
-    ("3. 🧬 GA Detail", "3. GA Optimization"),
-    ("4. 🐝 PSO Detail", "4. PSO Optimization"),
-    ("5. 🧠 LSTM Model", "5. Neural Network"),
-    ("6. 🎛️ Fuzzy Logic", "6. Fuzzy Inference"),
-    ("7. 🔮 Simulasi", "7. Prediction / Simulation"),
-    ("8. 📈 Evaluasi", "8. Model Comparison")
+    ("1. Overview", "1. Overview", ":material/dashboard:"),
+    ("2. Dataset", "2. Dataset Explorer", ":material/database:"),
+    ("3. GA Detail", "3. GA Optimization", ":material/filter_alt:"),
+    ("4. PSO Detail", "4. PSO Optimization", ":material/scatter_plot:"),
+    ("5. LSTM Model", "5. Neural Network", ":material/memory:"),
+    ("6. Fuzzy Logic", "6. Fuzzy Inference", ":material/tune:"),
+    ("7. Simulasi", "7. Prediction / Simulation", ":material/bolt:"),
+    ("8. Evaluasi", "8. Model Comparison", ":material/leaderboard:")
 ]
 
 if "menu" not in st.session_state:
@@ -268,12 +268,13 @@ def pindah_halaman(halaman):
     st.session_state.menu = halaman
 
 nav_cols = st.columns(8, gap="small")
-for i, (label, target) in enumerate(menu_items):
+for i, (label, target, icon_name) in enumerate(menu_items):
     with nav_cols[i]:
         is_active = (st.session_state.menu == target)
         st.button(
             label,
             key=f"nav_{i}",
+            icon=icon_name,
             on_click=pindah_halaman,
             args=(target,),
             type="primary" if is_active else "secondary",
@@ -284,10 +285,9 @@ menu = st.session_state.menu
 st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
 
 # ==============================================================================
-# 1. OVERVIEW (DESAIN ORISINAL: KPI STRIP + 4 KOLOM PIPELINE + TEAM STRIP)
+# 1. OVERVIEW (KPI STRIP + 4 KOLOM PIPELINE + TEAM STRIP)
 # ==============================================================================
 if menu == "1. Overview":
-    # Strip 4 KPI Utama
     k1, k2, k3, k4 = st.columns(4, gap="medium")
     with k1:
         st.markdown("""
@@ -325,13 +325,12 @@ if menu == "1. Overview":
     st.markdown("<div style='height: 1.25rem;'></div>", unsafe_allow_html=True)
     st.markdown("#### Alur Integrasi Sistem Hibrida")
 
-    # 4 Kolom Horizontal Pipeline
     p1, p2, p3, p4 = st.columns(4, gap="medium")
     with p1:
         st.markdown("""
         <div class="step-card">
             <div class="step-num">TAHAP 01</div>
-            <div class="step-title">🧬 Genetic Algorithm</div>
+            <div class="step-title">Genetic Algorithm</div>
             <div class="step-desc">Menyeleksi 6 sensor paling informatif (<code>T3</code>, <code>T4</code>, <code>T5</code>, <code>T7</code>, <code>Press_mm_hg</code>, <code>Windspeed</code>) dari 28 kandidat awal.</div>
         </div>
         """, unsafe_allow_html=True)
@@ -339,7 +338,7 @@ if menu == "1. Overview":
         st.markdown("""
         <div class="step-card">
             <div class="step-num">TAHAP 02</div>
-            <div class="step-title">🐝 PSO Tuning</div>
+            <div class="step-title">PSO Tuning</div>
             <div class="step-desc">Mengoptimasi <i>window length</i> (11), <i>LSTM units</i> (88), <i>dropout</i> (0.203), dan <i>learning rate</i> (0.0051) secara <i>multi-seed</i>.</div>
         </div>
         """, unsafe_allow_html=True)
@@ -347,7 +346,7 @@ if menu == "1. Overview":
         st.markdown("""
         <div class="step-card">
             <div class="step-num">TAHAP 03</div>
-            <div class="step-title">🧠 Stacked LSTM</div>
+            <div class="step-title">Stacked LSTM</div>
             <div class="step-desc">Memprediksi konsumsi daya <code>Appliances</code> (Wh) berdasarkan pola deret waktu dengan protokol <i>chronological split</i> 70/15/15.</div>
         </div>
         """, unsafe_allow_html=True)
@@ -355,12 +354,11 @@ if menu == "1. Overview":
         st.markdown("""
         <div class="step-card">
             <div class="step-num">TAHAP 04</div>
-            <div class="step-title">🎛️ Fuzzy Mamdani</div>
+            <div class="step-title">Fuzzy Mamdani</div>
             <div class="step-desc">Mengonversi prediksi energi dan rata-rata suhu ruangan menjadi skor keputusan (0–100) beserta rekomendasi penghematan.</div>
         </div>
         """, unsafe_allow_html=True)
 
-    # Strip Anggota Kelompok 5
     st.markdown("""
     <div class="team-strip">
         <div style="font-size: 0.8rem; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.8px;">
@@ -379,7 +377,7 @@ if menu == "1. Overview":
 # 2. DATASET EXPLORER
 # ==============================================================================
 elif menu == "2. Dataset Explorer":
-    st.subheader("📊 Eksplorasi Dataset — UCI Appliances Energy Prediction (ID 374)")
+    st.subheader("Eksplorasi Dataset — UCI Appliances Energy Prediction (ID 374)")
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Total Baris", "19.735")
     c2.metric("Fitur Awal", "28")
@@ -401,7 +399,7 @@ elif menu == "2. Dataset Explorer":
 # 3. GA OPTIMIZATION
 # ==============================================================================
 elif menu == "3. GA Optimization":
-    st.subheader("🧬 Genetic Algorithm — Seleksi Fitur Sensor")
+    st.subheader("Genetic Algorithm — Seleksi Fitur Sensor")
     st.write("GA mereduksi 28 kandidat variabel sensor dan cuaca menjadi 6 fitur paling informatif untuk efisiensi komputasi LSTM.")
 
     ga_features = pd.DataFrame({
@@ -426,7 +424,7 @@ elif menu == "3. GA Optimization":
 # 4. PSO OPTIMIZATION
 # ==============================================================================
 elif menu == "4. PSO Optimization":
-    st.subheader("🐝 Particle Swarm Optimization — Optimasi Hyperparameter")
+    st.subheader("Particle Swarm Optimization — Optimasi Hyperparameter")
     st.success("Statistik Multi-Seed (Seeds: 8, 25, 37, 44) — Best Val RMSE: **57.70 Wh** | Mean: **57.94 Wh** | Std: **0.15 Wh** (Seed 8)")
 
     c1, c2, c3, c4 = st.columns(4)
@@ -444,7 +442,7 @@ elif menu == "4. PSO Optimization":
 # 5. NEURAL NETWORK
 # ==============================================================================
 elif menu == "5. Neural Network":
-    st.subheader("🧠 Arsitektur Stacked LSTM")
+    st.subheader("Arsitektur Stacked LSTM")
     st.write("Model deret waktu menggunakan dua lapis LSTM dengan regularisasi *Dropout* dan *EarlyStopping*.")
 
     st.code(
@@ -464,7 +462,7 @@ elif menu == "5. Neural Network":
 # 6. FUZZY INFERENCE
 # ==============================================================================
 elif menu == "6. Fuzzy Inference":
-    st.subheader("🎛️ Fuzzy Inference System (Mamdani)")
+    st.subheader("Fuzzy Inference System (Mamdani)")
     st.write("Mengonversi prediksi energi (Wh) dan rata-rata suhu ruangan (°C) menjadi skor keputusan (0–100) dan rekomendasi tindakan.")
 
     rules_df = pd.DataFrame({
@@ -484,14 +482,14 @@ elif menu == "6. Fuzzy Inference":
 # 7. PREDICTION / SIMULATION
 # ==============================================================================
 elif menu == "7. Prediction / Simulation":
-    st.subheader("🔮 Simulasi Prediksi Energi & Keputusan Fuzzy")
+    st.subheader("Simulasi Prediksi Energi & Keputusan Fuzzy")
 
     if is_live:
         st.success("Model aktif: GA + LSTM (7 Fitur, Window 12)")
     else:
         st.warning("File model `.keras` / scaler `.pkl` belum ditemukan di folder `models/`. Mode simulasi menggunakan estimasi baseline + Fuzzy FIS penuh.")
 
-    tab_manual, tab_csv = st.tabs(["🎛️ Input Manual", "📂 Upload CSV"])
+    tab_manual, tab_csv = st.tabs(["Input Manual", "Upload CSV"])
 
     with tab_manual:
         c1, c2 = st.columns(2)
@@ -505,7 +503,7 @@ elif menu == "7. Prediction / Simulation":
             press = st.slider("Tekanan Udara — Press_mm_hg (mmHg)", 720.0, 780.0, 755.0, 1.0)
             wind = st.slider("Kecepatan Angin — Windspeed (m/s)", 0.0, 15.0, 4.0, 0.5)
 
-        if st.button("🚀 Jalankan Prediksi & Keputusan Fuzzy", type="primary"):
+        if st.button("Jalankan Prediksi & Keputusan Fuzzy", icon=":material/play_arrow:", type="primary"):
             avg_temp = float(np.mean([t3, t4, t5, t7]))
             if is_live:
                 row = np.array([[appliances_now, t3, t4, t5, t7, press, wind]])
@@ -544,7 +542,7 @@ elif menu == "7. Prediction / Simulation":
 # 8. MODEL COMPARISON
 # ==============================================================================
 elif menu == "8. Model Comparison":
-    st.subheader("📈 Perbandingan Performa 4 Konfigurasi Model")
+    st.subheader("Perbandingan Performa 4 Konfigurasi Model")
     st.write("Evaluasi pada data uji (*Test Set* 15% terakhir secara kronologis):")
 
     comp_df = pd.DataFrame({
