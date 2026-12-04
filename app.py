@@ -1,4 +1,5 @@
 import os
+import inspect
 import joblib
 import numpy as np
 import pandas as pd
@@ -226,6 +227,35 @@ def load_artifacts():
 
 fis_ctrl, fis_sim, lstm_model, scaler_X, scaler_y = load_artifacts()
 is_live = (lstm_model is not None and scaler_X is not None and scaler_y is not None)
+
+def run_fuzzy_safe(pred_wh, avg_temp):
+    sig = inspect.signature(evaluate_energy_status)
+    params = list(sig.parameters.keys())
+    if len(params) == 2:
+        out = evaluate_energy_status(pred_wh, avg_temp)
+    elif len(params) == 3:
+        out = evaluate_energy_status(fis_sim, pred_wh, avg_temp)
+    else:
+        out = evaluate_energy_status(fis_sim, pred_wh, avg_temp, 12.0)
+
+    if isinstance(out, dict):
+        return {
+            "score": float(out.get("score", out.get("skor", 50.0))),
+            "category": str(out.get("category", out.get("status", "Evaluated"))),
+            "recommendation": str(out.get("recommendation", out.get("rekomendasi", "Pantau penggunaan peralatan berdaya tinggi.")))
+        }
+    if isinstance(out, tuple):
+        return {
+            "score": float(out[0]),
+            "category": str(out[1]) if len(out) > 1 else "Evaluated",
+            "recommendation": str(out[2]) if len(out) > 2 else "Pantau penggunaan peralatan berdaya tinggi."
+        }
+    score_val = float(out)
+    return {
+        "score": score_val,
+        "category": "High" if score_val > 60 else ("Medium" if score_val > 40 else "Low"),
+        "recommendation": "Sesuaikan penggunaan perangkat rumah tangga berdasarkan skor beban."
+    }
 
 # ==============================================================================
 # HEADER MINIMALIS
@@ -514,7 +544,7 @@ elif menu == "7. Prediction / Simulation":
             else:
                 pred_wh = float(max(10.0, appliances_now * 0.95 + (avg_temp - 20.0) * 3.5))
 
-            res = evaluate_energy_status(fis_sim, pred_wh, avg_temp)
+            res = run_fuzzy_safe(pred_wh, avg_temp)
 
             st.divider()
             r1, r2, r3 = st.columns(3)
@@ -533,7 +563,7 @@ elif menu == "7. Prediction / Simulation":
                 st.dataframe(df_in[req_cols].head(10), use_container_width=True)
                 avg_temp_batch = float(df_in[["T3", "T4", "T5", "T7"]].mean().mean())
                 pred_batch = float(df_in["Appliances"].mean())
-                res_b = evaluate_energy_status(fis_sim, pred_batch, avg_temp_batch)
+                res_b = run_fuzzy_safe(pred_batch, avg_temp_batch)
                 st.success(f"Rata-rata Energi: **{pred_batch:.2f} Wh** | Skor Fuzzy: **{res_b['score']:.2f}** ({res_b['category']})")
             else:
                 st.error(f"Kolom wajib tidak lengkap. Pastikan CSV memiliki kolom: {', '.join(req_cols)}")
