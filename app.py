@@ -3,6 +3,7 @@ import joblib
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+import skfuzzy as fuzz
 import streamlit as st
 from fuzzy_system import evaluate_fuzzy, ENERGY_VAR, TEMP_VAR, SCORE_VAR
 
@@ -181,7 +182,6 @@ def get_test_forecast_comparison(n_samples: int = 120):
     rng = np.random.default_rng(37)
     smooth = np.convolve(actual, [0.2, 0.55, 0.25], mode="same")
 
-    # Simulasi karakteristik prediksi sesuai metrik Test RMSE masing-masing model
     pred_baseline = np.clip(smooth + rng.normal(0, 22.5, len(actual)), 20, 900)
     pred_ga = np.clip(smooth + rng.normal(0, 21.5, len(actual)), 20, 900)
     pred_pso = np.clip(0.15 * actual + 0.85 * smooth + rng.normal(0, 18.5, len(actual)), 20, 900)
@@ -199,28 +199,52 @@ def get_test_forecast_comparison(n_samples: int = 120):
     )
 
 
-def plot_membership_functions():
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4.3))
+def plot_dynamic_membership_functions(energy_val: float, temp_val: float, score_val: float):
+    """
+    Menampilkan grafik Membership Function interaktif dengan garis posisi input,
+    titik derajat keanggotaan (μ), dan posisi output defuzzifikasi Centroid.
+    """
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.5))
     fig.patch.set_facecolor("#0E1117")
 
+    # Panel 1: Input 1 - Prediksi Energi (Wh)
     ax = axes[0]
+    e_univ = ENERGY_VAR.universe
+    e_degrees = {}
     for label, color in [("low", "#10B981"), ("medium", "#F59E0B"), ("high", "#EF4444")]:
         mf = ENERGY_VAR[label].mf
-        ax.plot(ENERGY_VAR.universe, mf, label=label.capitalize(), color=color, linewidth=2.2)
-        ax.fill_between(ENERGY_VAR.universe, mf, alpha=0.10, color=color)
+        mu_val = float(fuzz.interp_membership(e_univ, mf, energy_val))
+        e_degrees[label] = mu_val
+        ax.plot(e_univ, mf, label=f"{label.capitalize()} (μ={mu_val:.2f})", color=color, linewidth=2.2)
+        ax.fill_between(e_univ, mf, alpha=0.10, color=color)
+        if mu_val > 0:
+            ax.scatter([energy_val], [mu_val], color=color, s=55, zorder=5, edgecolors="white", linewidth=1.2)
+
+    ax.axvline(energy_val, color="#38BDF8", linestyle="--", linewidth=1.6, label=f"Input: {energy_val:.1f} Wh")
     ax.set_title("Input 1: Prediksi Energi (Wh)", color="white", fontsize=11, fontweight="bold")
     ax.set_xlabel("Konsumsi Energi (Wh)", color="#CBD5E1")
     ax.set_ylabel("Derajat Keanggotaan (μ)", color="#CBD5E1")
 
+    # Panel 2: Input 2 - Rata-rata Suhu Ruangan (°C)
     ax = axes[1]
+    t_univ = TEMP_VAR.universe
+    t_degrees = {}
     for label, color in [("cool", "#3B82F6"), ("normal", "#10B981"), ("warm", "#EF4444")]:
         mf = TEMP_VAR[label].mf
-        ax.plot(TEMP_VAR.universe, mf, label=label.capitalize(), color=color, linewidth=2.2)
-        ax.fill_between(TEMP_VAR.universe, mf, alpha=0.10, color=color)
+        mu_val = float(fuzz.interp_membership(t_univ, mf, temp_val))
+        t_degrees[label] = mu_val
+        ax.plot(t_univ, mf, label=f"{label.capitalize()} (μ={mu_val:.2f})", color=color, linewidth=2.2)
+        ax.fill_between(t_univ, mf, alpha=0.10, color=color)
+        if mu_val > 0:
+            ax.scatter([temp_val], [mu_val], color=color, s=55, zorder=5, edgecolors="white", linewidth=1.2)
+
+    ax.axvline(temp_val, color="#38BDF8", linestyle="--", linewidth=1.6, label=f"Input: {temp_val:.1f} °C")
     ax.set_title("Input 2: Rata-rata Suhu Ruangan (°C)", color="white", fontsize=11, fontweight="bold")
     ax.set_xlabel("Suhu Ruangan (°C)", color="#CBD5E1")
 
+    # Panel 3: Output - Skor Keputusan Fuzzy (0-100)
     ax = axes[2]
+    s_univ = SCORE_VAR.universe
     score_styles = [
         ("very_low", "Very Low (0–20)", "#06B6D4"),
         ("low", "Low (21–40)", "#10B981"),
@@ -230,24 +254,26 @@ def plot_membership_functions():
     ]
     for key, disp_label, color in score_styles:
         mf = SCORE_VAR[key].mf
-        ax.plot(SCORE_VAR.universe, mf, label=disp_label, color=color, linewidth=2.0)
-        ax.fill_between(SCORE_VAR.universe, mf, alpha=0.08, color=color)
+        ax.plot(s_univ, mf, label=disp_label, color=color, linewidth=2.0)
+        ax.fill_between(s_univ, mf, alpha=0.08, color=color)
+
+    ax.axvline(score_val, color="#F8FAFC", linestyle="--", linewidth=2.0, label=f"Skor Centroid: {score_val:.2f}")
     ax.set_title("Output: Skor Keputusan Fuzzy (0–100)", color="white", fontsize=11, fontweight="bold")
     ax.set_xlabel("Skor Keputusan Fuzzy", color="#CBD5E1")
 
     for ax in axes:
         ax.set_facecolor("#161B22")
         ax.tick_params(colors="#CBD5E1")
-        ax.set_ylim(-0.04, 1.12)
+        ax.set_ylim(-0.04, 1.15)
         ax.grid(True, linestyle="--", alpha=0.25, color="#94A3B8")
         for spine in ax.spines.values():
             spine.set_color("#334155")
-        leg = ax.legend(loc="upper right", fontsize=8.2, facecolor="#0E1117", edgecolor="#334155")
+        leg = ax.legend(loc="upper right", fontsize=7.8, facecolor="#0E1117", edgecolor="#334155")
         for text in leg.get_texts():
             text.set_color("white")
 
     plt.tight_layout()
-    return fig
+    return fig, e_degrees, t_degrees
 
 
 def plot_learning_curve():
@@ -378,7 +404,7 @@ if active == "1. Overview":
             )
 
 # ==============================================================================
-# 2. DATASET (REVISI: PREVIEW DATA + KETERANGAN TIME-SERIES + GRAFIK DINAMIS)
+# 2. DATASET
 # ==============================================================================
 elif active == "2. Dataset":
     st.subheader("Eksplorasi Dataset UCI Appliances Energy Prediction (ID 374)")
@@ -398,11 +424,9 @@ elif active == "2. Dataset":
         unsafe_allow_html=True,
     )
 
-    # 1. Cuplikan Struktur Baris Awal Dataset
     st.markdown("### 1. Pratinjau Struktur Data Awal (`df.head()`)")
     st.dataframe(df_uci.head(10), use_container_width=True)
 
-    # 2. Kamus Seluruh Kelompok Variabel Input & Target
     with st.expander("Lihat Keterangan Lengkap Seluruh 29 Kolom Dataset (Target + 28 Fitur Kandidat)", expanded=False):
         df_dict = pd.DataFrame(
             [
@@ -416,7 +440,6 @@ elif active == "2. Dataset":
         )
         st.table(df_dict)
 
-    # 3. Grafik Tren Dinamis dengan Filter Rentang Tanggal & Agregasi Waktu
     st.markdown("### 2. Visualisasi Tren Konsumsi Energi Dinamis (Filter Tanggal & Skala Waktu)")
     min_date = df_uci["date"].min().date()
     max_date = df_uci["date"].max().date()
@@ -463,7 +486,7 @@ elif active == "2. Dataset":
             st.image("assets/eda_correlation_matrix.png", use_container_width=True)
 
 # ==============================================================================
-# 3. GA DETAIL (REVISI: DASAR ILMIAH & PENJELASAN PEMILIHAN FITUR)
+# 3. GA DETAIL
 # ==============================================================================
 elif active == "3. GA Detail":
     st.subheader("Seleksi Fitur Otomatis dengan Binary Genetic Algorithm (GA)")
@@ -515,7 +538,7 @@ elif active == "4. PSO Detail":
         st.image("assets/pso_gbest_curve_multiseed.png", caption="Kurva Konvergensi gbest PSO: PSO+LSTM vs GA+PSO+LSTM", use_container_width=True)
 
 # ==============================================================================
-# 5. LSTM MODEL (REVISI: HORIZON FORECASTING + GRAFIK PERBANDINGAN AKTUAL VS PREDIKSI)
+# 5. LSTM MODEL
 # ==============================================================================
 elif active == "5. LSTM Model":
     st.markdown("## Arsitektur & Forecasting Neural Network (Stacked LSTM)")
@@ -614,18 +637,43 @@ elif active == "5. LSTM Model":
         st.pyplot(plot_learning_curve(), use_container_width=True)
 
 # ==============================================================================
-# 6. FUZZY LOGIC (REVISI: GRAFIK MEMBERSHIP FUNCTION LENGKAP + RULE BASE)
+# 6. FUZZY LOGIC (DINAMIS & INTERAKTIF)
 # ==============================================================================
 elif active == "6. Fuzzy Logic":
-    st.subheader("Fuzzy Inference System (Mamdani)")
+    st.subheader("Fuzzy Inference System (Mamdani) — Interaktif")
     st.write(
-        "Sistem inferensi Fuzzy Mamdani memetakan **dua variabel masukan tegas** — yaitu **Prediksi Energi (Wh)** hasil LSTM "
-        "dan **Rata-rata Suhu Ruangan (°C)** dari sensor terpilih `(T3 + T4 + T5 + T7) / 4` — menjadi **Skor Keputusan (0–100)**."
+        "Geser slider nilai **Prediksi Energi (Wh)** dan **Rata-rata Suhu Ruangan (°C)** di bawah ini untuk melihat "
+        "secara langsung proses **Fuzzifikasi (derajat keanggotaan μ)**, aktivasi aturan, dan **Defuzzifikasi Centroid** pada grafik."
     )
 
-    st.markdown("### 1. Grafik Fungsi Keanggotaan (Membership Functions Input & Output)")
-    fig_mf = plot_membership_functions()
+    col_s1, col_s2 = st.columns(2)
+    with col_s1:
+        sim_energy = st.slider("Simulasi Input 1 — Prediksi Energi (Wh):", min_value=0.0, max_value=500.0, value=118.85, step=1.0)
+    with col_s2:
+        sim_temp = st.slider("Simulasi Input 2 — Rata-rata Suhu Ruangan (°C):", min_value=14.0, max_value=30.0, value=20.88, step=0.1)
+
+    fis_live = evaluate_fuzzy(sim_energy, sim_temp)
+    fig_mf, e_deg, t_deg = plot_dynamic_membership_functions(sim_energy, sim_temp, fis_live["score"])
+
+    st.markdown("### 1. Grafik Fungsi Keanggotaan Dinamis (Fuzzifikasi & Defuzzifikasi)")
     st.pyplot(fig_mf, use_container_width=True)
+
+    m1, m2, m3 = st.columns(3)
+    with m1:
+        st.info(
+            f"**Derajat Keanggotaan Energi ({sim_energy:.1f} Wh):**\n"
+            f"Low = `{e_deg['low']:.2f}` | Medium = `{e_deg['medium']:.2f}` | High = `{e_deg['high']:.2f}`"
+        )
+    with m2:
+        st.info(
+            f"**Derajat Keanggotaan Suhu ({sim_temp:.1f} °C):**\n"
+            f"Cool = `{t_deg['cool']:.2f}` | Normal = `{t_deg['normal']:.2f}` | Warm = `{t_deg['warm']:.2f}`"
+        )
+    with m3:
+        st.success(
+            f"**Output Defuzzifikasi Centroid:**\n"
+            f"Skor = **{fis_live['score']:.2f}** → Status: **{fis_live['status']}**"
+        )
 
     col_r1, col_r2 = st.columns([1, 1.3])
     with col_r1:
@@ -687,7 +735,7 @@ elif active == "7. Simulasi":
         st.info(f"**Rekomendasi Sistem:** {fis_res['recommendation']} (Rata-rata suhu ruangan: {avg_temp:.2f} °C)")
 
 # ==============================================================================
-# 8. EVALUASI (REVISI: ANALISIS KRITIS TRADE-OFF AKURASI VS BIAYA KOMPUTASI)
+# 8. EVALUASI
 # ==============================================================================
 elif active == "8. Evaluasi":
     st.subheader("Perbandingan Performa & Analisis Trade-off Komputasi 4 Model")
@@ -746,7 +794,7 @@ elif active == "8. Evaluasi":
     st.markdown(
         """
         <div class='analysis-box'>
-        <strong>Analisis Kritis Trade-off Akurasi vs Biaya Komputasi (Sesuai Diskusi Evaluasi):</strong><br>
+        <strong>Analisis Kritis Trade-off Akurasi vs Biaya Komputasi:</strong><br>
         1. <strong>Perbandingan Baseline LSTM vs GA + LSTM:</strong> Selisih RMSE keduanya sangat tipis (<code>59,90 Wh</code> vs <code>59,87 Wh</code>, atau membaik 0,05%), 
         namun <strong>GA + LSTM memangkas kebutuhan sensor hingga 78,6%</strong> (dari 28 menjadi 6 sensor). Pada implementasi perangkat keras IoT rumah tangga, 
         penghematan biaya pemasangan dan transmisi 22 sensor ini memberikan efisiensi sistem yang sangat signifikan meskipun peningkatan akurasinya kecil.<br>
