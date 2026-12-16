@@ -1,10 +1,9 @@
 streamlit
-numpy
-pandas
-matplotlib
+tensorflow-cpu
 scikit-learn
 scikit-fuzzy
 networkx
-scipy
+matplotlib
 joblib
-tensorflow-cpu
+pandas
+numpy
