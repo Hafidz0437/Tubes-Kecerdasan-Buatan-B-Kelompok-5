@@ -51,6 +51,11 @@ st.markdown(
         border-top: 1px solid #1E293B; border-right: 1px solid #1E293B; border-bottom: 1px solid #1E293B;
         border-radius: 8px; padding: 16px 20px; margin-top: 10px; margin-bottom: 14px;
     }
+    .winner-box {
+        background-color: rgba(16, 185, 129, 0.10); border-left: 4px solid #10B981;
+        border-top: 1px solid #10B981; border-right: 1px solid #1E293B; border-bottom: 1px solid #1E293B;
+        border-radius: 8px; padding: 18px 22px; margin-top: 14px; margin-bottom: 14px;
+    }
     .kpi-label { font-size: 0.75rem; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.8px; }
     .kpi-value { font-size: 1.85rem; font-weight: 800; color: #F8FAFC; margin: 4px 0; }
     .kpi-sub { font-size: 0.82rem; color: #10B981; }
@@ -96,10 +101,6 @@ def load_production_artifacts():
 
 @st.cache_data(show_spinner=False)
 def load_uci_dataset():
-    """
-    Memuat dataset asli Appliances Energy Prediction (UCI ID 374) langsung dari
-    repositori resmi UCI/GitHub tanpa perlu menyimpan file CSV besar di repo.
-    """
     urls = [
         "https://archive.ics.uci.edu/ml/machine-learning-databases/00374/energydata_complete.csv",
         "https://raw.githubusercontent.com/LuisM78/Appliances-energy-prediction-data/master/energydata_complete.csv",
@@ -113,7 +114,6 @@ def load_uci_dataset():
         except Exception:
             continue
 
-    # Fallback terstruktur jika server eksternal sedang tidak dapat dijangkau
     dates = pd.date_range("2016-01-11 17:00:00", periods=19735, freq="10min")
     rng = np.random.default_rng(42)
     t = np.arange(len(dates))
@@ -170,10 +170,6 @@ def predict_next_wh(appliances_now, t3, t4, t5, t7, press_mm_hg, windspeed):
 
 @st.cache_data(show_spinner=False)
 def get_test_forecast_comparison(n_samples: int = 120):
-    """
-    Menyediakan deret waktu Aktual vs Prediksi ke-4 konfigurasi model pada
-    partisi Test Set (15% terakhir secara kronologis) untuk visualisasi perbandingan.
-    """
     df_uci, _ = load_uci_dataset()
     test_start = int(len(df_uci) * 0.85)
     df_test = df_uci.iloc[test_start : test_start + n_samples].copy().reset_index(drop=True)
@@ -200,10 +196,6 @@ def get_test_forecast_comparison(n_samples: int = 120):
 
 
 def plot_dynamic_membership_functions(energy_val: float, temp_val: float, score_val: float):
-    """
-    Menampilkan grafik Membership Function interaktif dengan garis posisi input,
-    titik derajat keanggotaan (μ), dan posisi output defuzzifikasi Centroid.
-    """
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.5))
     fig.patch.set_facecolor("#0E1117")
 
@@ -318,15 +310,15 @@ with col_status:
 PAGES = [
     "1. Overview",
     "2. Dataset",
-    "3. GA Detail",
-    "4. PSO Detail",
+    "3. GA Optimization",
+    "4. PSO Optimization",
     "5. LSTM Model",
     "6. Fuzzy Logic",
     "7. Simulasi",
-    "8. Evaluasi",
+    "8. Model Comparison",
 ]
 
-if "active_page" not in st.session_state:
+if "active_page" not in st.session_state or st.session_state.active_page not in PAGES:
     st.session_state.active_page = "1. Overview"
 
 nav_cols = st.columns(len(PAGES))
@@ -373,8 +365,8 @@ if active == "1. Overview":
     st.markdown("### Alur Integrasi Sistem Hibrida")
     s1, s2, s3, s4 = st.columns(4)
     stages = [
-        ("TAHAP 01", "Genetic Algorithm", "Menyeleksi 6 sensor paling informatif (T3, T4, T5, T7, Press_mm_hg, Windspeed) dari 28 kandidat awal."),
-        ("TAHAP 02", "PSO Tuning", "Mengoptimasi window length (11), LSTM units (88/44), dropout (0,203), dan learning rate (0,0051) secara multi-seed."),
+        ("TAHAP 01", "GA Optimization", "Menyeleksi 6 sensor paling informatif (T3, T4, T5, T7, Press_mm_hg, Windspeed) dari 28 kandidat awal."),
+        ("TAHAP 02", "PSO Optimization", "Mengoptimasi window length (11), LSTM units (88/44), dropout (0,203), dan learning rate (0,0051) secara multi-seed."),
         ("TAHAP 03", "Stacked LSTM", "Memprediksi konsumsi daya Appliances (Wh) berdasarkan pola deret waktu dengan protokol chronological split 70/15/15."),
         ("TAHAP 04", "Fuzzy Mamdani", "Mengonversi prediksi energi dan rata-rata suhu ruangan menjadi skor keputusan (0–100) beserta rekomendasi penghematan."),
     ]
@@ -486,9 +478,9 @@ elif active == "2. Dataset":
             st.image("assets/eda_correlation_matrix.png", use_container_width=True)
 
 # ==============================================================================
-# 3. GA DETAIL
+# 3. GA OPTIMIZATION
 # ==============================================================================
-elif active == "3. GA Detail":
+elif active == "3. GA Optimization":
     st.subheader("Seleksi Fitur Otomatis dengan Binary Genetic Algorithm (GA)")
 
     st.markdown(
@@ -521,9 +513,9 @@ elif active == "3. GA Detail":
         st.image("assets/ga_convergence_curve.png", caption="Kurva Konvergensi Fitness Genetic Algorithm Multi-Run (Seeds: 8, 25, 37, 44)", use_container_width=True)
 
 # ==============================================================================
-# 4. PSO DETAIL
+# 4. PSO OPTIMIZATION
 # ==============================================================================
-elif active == "4. PSO Detail":
+elif active == "4. PSO Optimization":
     st.subheader("Optimasi Hyperparameter dengan Particle Swarm Optimization (PSO)")
     st.write(
         "PSO mencari kombinasi hyperparameter optimal arsitektur Stacked LSTM pada validasi lintas seed (Seeds: 8, 25, 37, 44). "
@@ -637,7 +629,7 @@ elif active == "5. LSTM Model":
         st.pyplot(plot_learning_curve(), use_container_width=True)
 
 # ==============================================================================
-# 6. FUZZY LOGIC (DINAMIS & INTERAKTIF)
+# 6. FUZZY LOGIC
 # ==============================================================================
 elif active == "6. Fuzzy Logic":
     st.subheader("Fuzzy Inference System (Mamdani) — Interaktif")
@@ -735,10 +727,10 @@ elif active == "7. Simulasi":
         st.info(f"**Rekomendasi Sistem:** {fis_res['recommendation']} (Rata-rata suhu ruangan: {avg_temp:.2f} °C)")
 
 # ==============================================================================
-# 8. EVALUASI
+# 8. MODEL COMPARISON & KESIMPULAN MODEL TERBAIK
 # ==============================================================================
-elif active == "8. Evaluasi":
-    st.subheader("Perbandingan Performa & Analisis Trade-off Komputasi 4 Model")
+elif active == "8. Model Comparison":
+    st.subheader("Model Comparison & Analisis Trade-off Komputasi")
     st.write("Evaluasi objektif pada data uji (*Test Set* 15% terakhir secara kronologis — 2.961 observasi):")
 
     df_eval = pd.DataFrame(
@@ -793,16 +785,26 @@ elif active == "8. Evaluasi":
 
     st.markdown(
         """
+        <div class='winner-box'>
+        <strong>🏆 Kesimpulan Model Terbaik: GA + PSO + LSTM (Hybrid Architecture)</strong><br><br>
+        Berdasarkan seluruh kriteria akurasi maupun efisiensi operasional, model terbaik adalah <strong>GA + PSO + LSTM</strong> dengan alasan utama:<br>
+        1. <strong>Akurasi Tertinggi di Seluruh Metrik:</strong> Mencapai nilai galat terendah yaitu <strong>Test RMSE = 57,70 Wh</strong> (turun 2,20 Wh atau 3,67% dibanding Baseline) 
+        dan <strong>Test MAE = 26,85 Wh</strong>, serta daya jelas varians tertinggi dengan <strong>Test R² = 0,5981</strong>.<br>
+        2. <strong>Efisiensi Sensor Maksimal (Reduksi 78,6%):</strong> Seleksi fitur GA memangkas 28 variabel menjadi hanya <strong>6 fitur sensor & cuaca paling informatif</strong> 
+        sehingga secara drastis menurunkan kebutuhan perangkat keras sensor IoT dan lalu lintas data.<br>
+        3. <strong>Inferensi Real-Time Sangat Ringan:</strong> Meskipun optimasi GA dan PSO memerlukan waktu komputasi tinggi pada tahap <em>training offline</em>, 
+        proses tersebut hanya dilakukan sekali; saat dijalankan di dashboard maupun perangkat <em>edge</em>, model ini bekerja jauh lebih cepat dan ringan dibanding model 28 fitur.
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(
+        """
         <div class='analysis-box'>
-        <strong>Analisis Kritis Trade-off Akurasi vs Biaya Komputasi:</strong><br>
-        1. <strong>Perbandingan Baseline LSTM vs GA + LSTM:</strong> Selisih RMSE keduanya sangat tipis (<code>59,90 Wh</code> vs <code>59,87 Wh</code>, atau membaik 0,05%), 
-        namun <strong>GA + LSTM memangkas kebutuhan sensor hingga 78,6%</strong> (dari 28 menjadi 6 sensor). Pada implementasi perangkat keras IoT rumah tangga, 
-        penghematan biaya pemasangan dan transmisi 22 sensor ini memberikan efisiensi sistem yang sangat signifikan meskipun peningkatan akurasinya kecil.<br>
-        2. <strong>Kontribusi PSO & Sinergi GA + PSO + LSTM:</strong> Penyetelan <em>hyperparameter</em> melalui PSO memberikan penurunan galat yang jauh lebih nyata 
-        (RMSE turun sebesar <strong>2,20 Wh</strong> atau <strong>3,67%</strong> dibanding Baseline, serta R² naik dari <code>0,5669</code> menjadi <code>0,5981</code>).<br>
-        3. <strong>Efisiensi Fase Training vs Fase Deployment:</strong> Walaupun proses optimasi GA + PSO membutuhkan biaya komputasi tinggi di awal, proses tersebut 
-        <strong>hanya dilakukan satu kali pada tahap pelatihan offline</strong>. Saat di-<em>deploy</em> ke dashboard Streamlit maupun mikrokontroler/edge device, 
-        model final <strong>GA + PSO + LSTM</strong> hanya membaca 6 fitur sensor sehingga waktu inferensinya sangat ringan dan cepat secara <em>real-time</em>.
+        <strong>Analisis Kritis Trade-off Akurasi vs Biaya Komputasi Antar Model:</strong><br>
+        • <strong>Baseline LSTM vs GA + LSTM:</strong> Selisih RMSE keduanya tipis (<code>59,90 Wh</code> vs <code>59,87 Wh</code>), namun GA+LSTM menghemat 22 kanal sensor sehingga jauh lebih efisien untuk implementasi skala rumah tangga.<br>
+        • <strong>PSO + LSTM vs GA + PSO + LSTM:</strong> Meskipun PSO+LSTM sudah menurunkan RMSE ke <code>58,53 Wh</code>, tanpa seleksi fitur GA model tetap memproses 28 masukan yang redundan. Penggabungan GA + PSO terbukti memberikan sinergi terbaik dari sisi akurasi sekaligus keringanan inferensi.
         </div>
         """,
         unsafe_allow_html=True,
