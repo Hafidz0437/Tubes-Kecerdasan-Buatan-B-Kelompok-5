@@ -71,7 +71,8 @@ st.markdown(
         background-color: #0F172A; border: 1px solid #1E293B; border-radius: 10px; padding: 12px 16px;
     }
     div.stButton > button {
-        border-radius: 8px; font-weight: 600; transition: all 0.2s ease;
+        border-radius: 8px; font-weight: 600; font-size: 0.78rem;
+        padding: 0.45rem 0.25rem; transition: all 0.2s ease;
     }
     </style>
     """,
@@ -313,7 +314,7 @@ PAGES = [
     "3. GA Optimization",
     "4. PSO Optimization",
     "5. LSTM Model",
-    "6. Fuzzy Logic",
+    "6. Fuzzy Inference",
     "7. Simulasi",
     "8. Model Comparison",
 ]
@@ -368,7 +369,7 @@ if active == "1. Overview":
         ("TAHAP 01", "GA Optimization", "Menyeleksi 6 sensor paling informatif (T3, T4, T5, T7, Press_mm_hg, Windspeed) dari 28 kandidat awal."),
         ("TAHAP 02", "PSO Optimization", "Mengoptimasi window length (11), LSTM units (88/44), dropout (0,203), dan learning rate (0,0051) secara multi-seed."),
         ("TAHAP 03", "Stacked LSTM", "Memprediksi konsumsi daya Appliances (Wh) berdasarkan pola deret waktu dengan protokol chronological split 70/15/15."),
-        ("TAHAP 04", "Fuzzy Mamdani", "Mengonversi prediksi energi dan rata-rata suhu ruangan menjadi skor keputusan (0–100) beserta rekomendasi penghematan."),
+        ("TAHAP 04", "Fuzzy Inference", "Mengonversi prediksi energi dan rata-rata suhu ruangan menjadi skor keputusan (0–100) beserta rekomendasi penghematan."),
     ]
     for col, (tag, title, desc) in zip([s1, s2, s3, s4], stages):
         with col:
@@ -629,9 +630,9 @@ elif active == "5. LSTM Model":
         st.pyplot(plot_learning_curve(), use_container_width=True)
 
 # ==============================================================================
-# 6. FUZZY LOGIC
+# 6. FUZZY INFERENCE
 # ==============================================================================
-elif active == "6. Fuzzy Logic":
+elif active == "6. Fuzzy Inference":
     st.subheader("Fuzzy Inference System (Mamdani) — Interaktif")
     st.write(
         "Geser slider nilai **Prediksi Energi (Wh)** dan **Rata-rata Suhu Ruangan (°C)** di bawah ini untuk melihat "
@@ -725,6 +726,10 @@ elif active == "7. Simulasi":
         r2.metric("Skor Fuzzy (0–100)", f"{fis_res['score']:.2f}")
         r3.metric("Status Keputusan", fis_res["status"])
         st.info(f"**Rekomendasi Sistem:** {fis_res['recommendation']} (Rata-rata suhu ruangan: {avg_temp:.2f} °C)")
+
+        st.markdown("#### Visualisasi Hasil Inferensi End-to-End (LSTM → Fuzzy Mamdani)")
+        fig_sim, _, _ = plot_dynamic_membership_functions(pred_wh, avg_temp, fis_res["score"])
+        st.pyplot(fig_sim, use_container_width=True)
 
 # ==============================================================================
 # 8. MODEL COMPARISON & KESIMPULAN MODEL TERBAIK
