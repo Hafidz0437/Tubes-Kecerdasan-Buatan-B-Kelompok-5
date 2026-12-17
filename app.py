@@ -28,16 +28,6 @@ st.markdown(
     <style>
     .stApp { background-color: #0B0F19; color: #F8FAFC; }
     .block-container { padding-top: 1.5rem; padding-bottom: 2rem; max-width: 1400px; }
-    .status-badge {
-        display: inline-block; padding: 6px 14px; border-radius: 999px;
-        background-color: rgba(16, 185, 129, 0.15); border: 1px solid #10B981;
-        color: #10B981; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.5px;
-    }
-    .status-badge-warn {
-        display: inline-block; padding: 6px 14px; border-radius: 999px;
-        background-color: rgba(245, 158, 11, 0.15); border: 1px solid #F59E0B;
-        color: #F59E0B; font-weight: 700; font-size: 0.82rem;
-    }
     .kpi-card {
         background-color: #131926; border: 1px solid #1E293B; border-top: 3px solid #10B981;
         border-radius: 12px; padding: 18px 20px; height: 100%;
@@ -296,17 +286,8 @@ def plot_learning_curve():
 # ==============================================================================
 # HEADER & NAVIGASI HORIZONTAL 8 MODUL
 # ==============================================================================
-col_title, col_status = st.columns([4, 1])
-with col_title:
-    st.markdown("## ⚡ Smart Home Appliance Energy Forecasting")
-    st.caption("Kelompok 5 (Kelas B) — Sistem Peramalan & Keputusan Energi Berbasis GA, PSO, LSTM, dan Fuzzy Mamdani")
-with col_status:
-    st.markdown("<div style='text-align:right; padding-top:12px;'>", unsafe_allow_html=True)
-    if MODEL_ACTIVE:
-        st.markdown("<span class='status-badge'>● MODEL GA+LSTM AKTIF</span>", unsafe_allow_html=True)
-    else:
-        st.markdown("<span class='status-badge-warn'>● MODE SIMULASI CADANGAN</span>", unsafe_allow_html=True)
-    st.markdown("</div>", unsafe_allow_html=True)
+st.markdown("## ⚡ Smart Home Appliance Energy Forecasting")
+st.caption("Kelompok 5 (Kelas B) — Sistem Peramalan & Keputusan Energi Berbasis GA, PSO, LSTM, dan Fuzzy Mamdani")
 
 PAGES = [
     "1. Overview",
